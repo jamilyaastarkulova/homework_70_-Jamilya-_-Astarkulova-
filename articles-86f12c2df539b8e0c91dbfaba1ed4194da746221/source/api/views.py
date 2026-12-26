@@ -4,6 +4,7 @@ from http import HTTPStatus
 from django.http import JsonResponse
 from django.shortcuts import render
 from django.views import View
+from django.shortcuts import get_object_or_404
 from rest_framework.views import APIView
 from rest_framework.response import Response
 
@@ -13,10 +14,14 @@ from webapp.models import Article
 
 
 class ArticleView(APIView):
-    def get(self, request, *args, **kwargs):
+    def get(self, request, pk=None, *args, **kwargs):
+        if pk is not None:
+            article = get_object_or_404(Article, pk=pk)
+            serializer = ArticleSerializer(article)
+            return Response(serializer.data, status=HTTPStatus.OK)
         articles = Article.objects.all()
         serializer = ArticleSerializer(articles, many=True)
-        return Response(serializer.data)
+        return Response(serializer.data, status=HTTPStatus.OK)
 
     def post(self, request, *args, **kwargs):
         serializer = ArticleSerializer(data=request.data)
@@ -26,3 +31,20 @@ class ArticleView(APIView):
         else:
             return Response(serializer.errors, status=HTTPStatus.BAD_REQUEST)
 
+    def put(self, request, pk, *args, **kwargs):
+        article = get_object_or_404(Article, pk=pk)
+        data = {
+            "title": request.data.get("title", article.title),
+            "content": request.data.get("content", article.content),
+        }
+        serializer = ArticleSerializer(article, data=data, partial=True)
+        if serializer.is_valid():
+            serializer.save()
+            return Response(serializer.data, status=HTTPStatus.OK)
+        return Response(serializer.errors, status=HTTPStatus.BAD_REQUEST)
+
+    def delete(self, request, pk, *args, **kwargs):
+        article = get_object_or_404(Article, pk=pk)
+        article_pk = article.pk
+        article.delete()
+        return Response({"pk": article_pk}, status=HTTPStatus.NO_CONTENT)
