@@ -1,6 +1,6 @@
 from rest_framework import serializers
 
-from webapp.models import Article
+from webapp.models import Article, Comment
 
 
 class ArticleSerializer(serializers.ModelSerializer):
@@ -8,3 +8,10 @@ class ArticleSerializer(serializers.ModelSerializer):
         model = Article
         fields = ('id', 'title', 'content', 'status', 'author_id', 'created_at', 'updated_at')
         read_only_fields = ('status',)
+
+
+class CommentSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Comment
+        fields = ('id', 'article', 'text', 'author', 'created_at', 'updated_at')
+        read_only_fields = ('article', 'author', 'created_at', 'updated_at')
